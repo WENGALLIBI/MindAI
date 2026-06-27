@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Справка MindAI</title>
+  <style>
+    :root{--bg:#030309;--panel:#111122;--line:#2a2a44;--text:#f4f4fb;--muted:#a6a6c0;--accent:#7c5cfc;--cyan:#22d3ee;}
+    *{box-sizing:border-box} body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:radial-gradient(circle at 80% 0,#241761,transparent 35%),radial-gradient(circle at 0 90%,#063b49,transparent 28%),var(--bg);color:var(--text);line-height:1.65}
+    .wrap{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:42px 0 70px}
+    .hero{padding:42px;border:1px solid var(--line);border-radius:32px;background:linear-gradient(135deg,rgba(124,92,252,.20),rgba(34,211,238,.08));box-shadow:0 24px 80px rgba(0,0,0,.35)}
+    .mark{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:18px;background:var(--accent);font-size:30px;font-weight:900;margin-bottom:16px}
+    h1{font-size:46px;line-height:1.05;margin:0 0 10px} h2{font-size:26px;margin:38px 0 14px} p{color:var(--muted);margin:0 0 14px} .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+    a.btn{display:inline-flex;align-items:center;gap:10px;border-radius:14px;padding:12px 18px;text-decoration:none;color:white;font-weight:700;background:var(--accent);border:1px solid rgba(255,255,255,.15)}
+    a.btn.secondary{background:rgba(255,255,255,.06)}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px} .card{padding:22px;border:1px solid var(--line);border-radius:24px;background:rgba(17,17,34,.82)} .card b{color:#ddd6fe}
+    .shot{width:100%;border-radius:24px;border:1px solid var(--line);box-shadow:0 18px 60px rgba(0,0,0,.35);margin:14px 0 8px} ul{margin-top:0;color:var(--muted)} li{margin:8px 0} kbd{padding:3px 8px;border-radius:7px;background:#1e1e2e;border:1px solid #38385a;color:#fff;font-weight:700}
+    table{width:100%;border-collapse:collapse;background:rgba(17,17,34,.8);border-radius:18px;overflow:hidden} th,td{padding:13px 16px;border-bottom:1px solid var(--line);text-align:left} th{color:#ddd6fe;background:rgba(124,92,252,.18)}
+    @media(max-width:760px){.grid{grid-template-columns:1fr} h1{font-size:34px} .hero{padding:26px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <div class="mark">M</div>
+      <h1>Справка MindAI</h1>
+      <p>Локальное руководство по программе: кнопки, горячие клавиши, AI-центр, импорт файлов, экспорт и решение частых ошибок.</p>
+      <div class="actions">
+        <a class="btn" href="MindAI_Справка.pdf" target="_blank">📄 Открыть PDF-справку</a>
+        <a class="btn secondary" href="#hotkeys">⌨ Горячие клавиши</a>
+      </div>
+    </section>
+
+    <h2>Как открыть справку из программы</h2>
+    <div class="grid">
+      <div class="card"><b>Кнопка</b><p>В левом меню добавлена кнопка “Справка F1”. Она открывает эту HTML-страницу.</p></div>
+      <div class="card"><b>Горячая клавиша</b><p>Нажмите <kbd>F1</kbd> или <kbd>Ctrl</kbd> + <kbd>H</kbd> в любом разделе программы.</p></div>
+    </div>
+    <img class="shot" src="screenshots/help_button.png" alt="Кнопка справки в программе">
+
+    <h2>Главный экран и карты</h2>
+    <p>Раздел “Карты” хранит коллекцию mind-карт, позволяет искать, фильтровать по папкам и тегам, открывать существующие карты и создавать новые по шаблонам.</p>
+    <img class="shot" src="screenshots/library.png" alt="Раздел Карты">
+
+    <h2>Редактор mind-карт</h2>
+    <ul><li>“+ Узел” или двойной клик по холсту создаёт новый узел.</li><li>Инспектор справа изменяет название, заметку, форму и цвет.</li><li>“Выровнять” автоматически расставляет элементы, “Связь” соединяет узлы.</li><li>Через меню “Ещё” доступен экспорт в PNG, PDF и Markdown.</li></ul>
+    <img class="shot" src="screenshots/editor.png" alt="Редактор mind-карт">
+
+    <h2>AI-центр и файлы</h2>
+    <p>AI-центр создаёт mind-карты, идеи и конспекты. В разделе “Файлы” можно импортировать документы и изображения, чтобы получить краткий конспект или карту по содержимому.</p>
+    <img class="shot" src="screenshots/ai_center.png" alt="AI-центр">
+
+    <h2 id="hotkeys">Горячие клавиши</h2>
+    <table><tr><th>Действие</th><th>Клавиша</th></tr><tr><td>Открыть справку</td><td><kbd>F1</kbd> или <kbd>Ctrl</kbd> + <kbd>H</kbd></td></tr><tr><td>Отменить / повторить</td><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Ctrl</kbd> + <kbd>Y</kbd></td></tr><tr><td>Удалить выбранный узел</td><td><kbd>Delete</kbd></td></tr><tr><td>Перемещение холста</td><td><kbd>Space</kbd>, СКМ или ПКМ</td></tr><tr><td>Вписать карту в окно</td><td><kbd>Ctrl</kbd> + <kbd>0</kbd></td></tr></table>
+
+    <h2>Частые ошибки</h2>
+    <ul><li>AI не отвечает - проверьте ключ Gemini в настройках.</li><li>Экспорт не найден - откройте папку <b>MindAI_Exports</b> на рабочем столе.</li><li>Справка не открывается - проверьте, что папка <b>WebApp/Help</b> скопировалась рядом с exe.</li><li>Файл не импортируется - размер файла должен быть до 10 МБ.</li></ul>
+  </main>
+</body>
+</html>

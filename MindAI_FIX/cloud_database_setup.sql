@@ -1,0 +1,116 @@
+-- Скрипт для облачной базы SQL Server / Azure SQL.
+-- Его можно выполнить один раз в SSMS/Azure Data Studio.
+-- Программа также умеет создать эти таблицы сама при первом запуске.
+
+IF OBJECT_ID('Users','U') IS NULL
+CREATE TABLE Users(
+ Id INT IDENTITY(1,1) PRIMARY KEY,
+ Name NVARCHAR(120) NOT NULL,
+ Email NVARCHAR(160) NOT NULL UNIQUE,
+ PasswordHash NVARCHAR(300) NOT NULL,
+ Role NVARCHAR(30) NOT NULL,
+ Status NVARCHAR(30) NOT NULL,
+ CreatedAt DATETIME2 NOT NULL,
+ LastLoginAt DATETIME2 NULL
+);
+
+IF OBJECT_ID('MindMaps','U') IS NULL
+CREATE TABLE MindMaps(
+ Id INT IDENTITY(1,1) PRIMARY KEY,
+ UserId INT NOT NULL FOREIGN KEY REFERENCES Users(Id) ON DELETE NO ACTION,
+ Title NVARCHAR(220) NOT NULL,
+ Description NVARCHAR(MAX) NOT NULL,
+ NodesJson NVARCHAR(MAX) NOT NULL,
+ EdgesJson NVARCHAR(MAX) NOT NULL,
+ IsFavourite BIT NOT NULL DEFAULT 0,
+ CreatedAt DATETIME2 NOT NULL,
+ UpdatedAt DATETIME2 NOT NULL
+);
+
+IF OBJECT_ID('Settings','U') IS NULL
+CREATE TABLE Settings([Key] NVARCHAR(120) NOT NULL PRIMARY KEY, [Value] NVARCHAR(MAX) NOT NULL);
+
+IF OBJECT_ID('ImportedFiles','U') IS NULL
+CREATE TABLE ImportedFiles(
+ Id INT IDENTITY(1,1) PRIMARY KEY,
+ UserId INT NULL,
+ FileName NVARCHAR(260) NOT NULL,
+ MimeType NVARCHAR(120) NOT NULL,
+ ExtractedText NVARCHAR(MAX) NOT NULL,
+ CreatedAt DATETIME2 NOT NULL
+);
+
+IF OBJECT_ID('ActivityLogs','U') IS NULL
+CREATE TABLE ActivityLogs(
+ Id INT IDENTITY(1,1) PRIMARY KEY,
+ UserId INT NULL,
+ Action NVARCHAR(80) NOT NULL,
+ Details NVARCHAR(MAX) NOT NULL,
+ CreatedAt DATETIME2 NOT NULL
+);
+
+IF OBJECT_ID('AiHistory','U') IS NULL
+CREATE TABLE AiHistory(Id INT IDENTITY(1,1) PRIMARY KEY,UserId INT NOT NULL,Query NVARCHAR(2000) NOT NULL,Result NVARCHAR(MAX) NOT NULL,CreatedAt DATETIME2 NOT NULL);
+
+IF OBJECT_ID('Reminders','U') IS NULL
+CREATE TABLE Reminders(Id INT IDENTITY(1,1) PRIMARY KEY,UserId INT NOT NULL,Text NVARCHAR(500) NOT NULL,RemindAt DATETIME2 NOT NULL,IsDone BIT NOT NULL DEFAULT 0,CreatedAt DATETIME2 NOT NULL);
+
+IF OBJECT_ID('Quotas','U') IS NULL
+CREATE TABLE Quotas(UserId INT NOT NULL PRIMARY KEY,MapLimit INT NOT NULL DEFAULT 50,NodeLimit INT NOT NULL DEFAULT 500);
+
+
+-- Совместное редактирование и права доступа
+IF COL_LENGTH('MindMaps','Version') IS NULL ALTER TABLE MindMaps ADD Version INT NOT NULL CONSTRAINT DF_MindMaps_Version DEFAULT 1;
+IF COL_LENGTH('MindMaps','UpdatedByUserId') IS NULL ALTER TABLE MindMaps ADD UpdatedByUserId INT NULL;
+
+IF OBJECT_ID('MapShares','U') IS NULL
+CREATE TABLE MapShares(
+ Id INT IDENTITY(1,1) PRIMARY KEY,
+ MapId INT NOT NULL,
+ UserId INT NOT NULL,
+ AccessRole NVARCHAR(20) NOT NULL CHECK (AccessRole IN ('Editor','Viewer')),
+ CreatedByUserId INT NULL,
+ CreatedAt DATETIME2 NOT NULL,
+ CONSTRAINT UQ_MapShares_Map_User UNIQUE(MapId,UserId),
+ CONSTRAINT FK_MapShares_Map FOREIGN KEY(MapId) REFERENCES MindMaps(Id) ON DELETE NO ACTION,
+ CONSTRAINT FK_MapShares_User FOREIGN KEY(UserId) REFERENCES Users(Id) ON DELETE NO ACTION,
+ CONSTRAINT FK_MapShares_CreatedByUser FOREIGN KEY(CreatedByUserId) REFERENCES Users(Id) ON DELETE NO ACTION
+);
+
+IF OBJECT_ID('MapShares','U') IS NOT NULL
+BEGIN
+    IF COL_LENGTH('MapShares','CreatedByUserId') IS NULL ALTER TABLE MapShares ADD CreatedByUserId INT NULL;
+    IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_MapShares_Map' AND parent_object_id=OBJECT_ID('MapShares'))
+        ALTER TABLE MapShares ADD CONSTRAINT FK_MapShares_Map FOREIGN KEY(MapId) REFERENCES MindMaps(Id) ON DELETE NO ACTION;
+    IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_MapShares_User' AND parent_object_id=OBJECT_ID('MapShares'))
+        ALTER TABLE MapShares ADD CONSTRAINT FK_MapShares_User FOREIGN KEY(UserId) REFERENCES Users(Id) ON DELETE NO ACTION;
+    IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_MapShares_CreatedByUser' AND parent_object_id=OBJECT_ID('MapShares'))
+        ALTER TABLE MapShares ADD CONSTRAINT FK_MapShares_CreatedByUser FOREIGN KEY(CreatedByUserId) REFERENCES Users(Id) ON DELETE NO ACTION;
+END;
+IF OBJECT_ID('MapChanges','U') IS NULL
+CREATE TABLE MapChanges(
+ Id INT IDENTITY(1,1) PRIMARY KEY,
+ MapId INT NOT NULL,
+ UserId INT NULL,
+ Action NVARCHAR(40) NOT NULL,
+ Version INT NOT NULL,
+ CreatedAt DATETIME2 NOT NULL
+);
+
+IF OBJECT_ID('MapPresence','U') IS NULL
+CREATE TABLE MapPresence(
+ MapId INT NOT NULL,
+ UserId INT NOT NULL,
+ X FLOAT NULL,
+ Y FLOAT NULL,
+ NodeId NVARCHAR(80) NULL,
+ Action NVARCHAR(80) NULL,
+ UpdatedAt DATETIME2 NOT NULL,
+ CONSTRAINT PK_MapPresence PRIMARY KEY(MapId,UserId),
+ CONSTRAINT FK_MapPresence_Map FOREIGN KEY(MapId) REFERENCES MindMaps(Id) ON DELETE NO ACTION,
+ CONSTRAINT FK_MapPresence_User FOREIGN KEY(UserId) REFERENCES Users(Id) ON DELETE NO ACTION
+);
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_MapPresence_Map_UpdatedAt' AND object_id=OBJECT_ID('MapPresence')) CREATE INDEX IX_MapPresence_Map_UpdatedAt ON MapPresence(MapId,UpdatedAt);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_MapShares_UserId' AND object_id=OBJECT_ID('MapShares')) CREATE INDEX IX_MapShares_UserId ON MapShares(UserId);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_MapChanges_MapId' AND object_id=OBJECT_ID('MapChanges')) CREATE INDEX IX_MapChanges_MapId ON MapChanges(MapId,Version);

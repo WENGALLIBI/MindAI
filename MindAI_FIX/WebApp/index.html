@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MindAI</title>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+
+<canvas id="particles-canvas"></canvas>
+<div class="bg-orbs" aria-hidden="true">
+  <div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div>
+</div>
+
+<!-- АВТОРИЗАЦИЯ -->
+<section id="auth" class="auth-screen">
+  <div class="auth-card">
+    <div class="auth-hero">
+      <div class="auth-float" style="width:80px;height:80px;bottom:10%;left:5%;animation-duration:8s"></div>
+      <div class="auth-float" style="width:50px;height:50px;bottom:20%;right:10%;animation-duration:11s;animation-delay:-3s"></div>
+      <div class="mark">M</div>
+      <h1>MindAI</h1>
+      <p>Создание mind-карт, конспектов и учебных материалов с AI.</p>
+    </div>
+    <div class="auth-form">
+      <div class="tabs">
+        <button class="tab active" data-tab="login">Вход</button>
+        <button class="tab" data-tab="register">Регистрация</button>
+      </div>
+      <form id="loginForm" class="form active">
+        <label>Email<input id="loginEmail" placeholder="Введите email" autocomplete="email"></label>
+        <label>Пароль<input id="loginPassword" type="password" placeholder="Введите пароль" autocomplete="current-password"></label>
+        <button class="primary full" style="margin-top:16px">Войти</button>
+        <div class="or-line"><span>или</span></div>
+        <button id="googleLoginBtn" type="button" class="google full">
+          <span class="g-icon">G</span> Войти через Google
+        </button>
+      </form>
+      <form id="registerForm" class="form">
+        <label>Имя<input id="regName" placeholder="Ваше имя"></label>
+        <label>Email<input id="regEmail" placeholder="email@example.com"></label>
+        <label>Пароль<input id="regPassword" type="password" placeholder="Минимум 6 символов"></label>
+        <button class="primary full" style="margin-top:16px">Создать аккаунт</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ГЛАВНЫЙ ИНТЕРФЕЙС -->
+<main id="app" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand brand-user">
+      <div class="logo sidebar-avatar" id="sidebarAvatarWrap">
+        <img id="sidebarAvatarImg" class="sidebar-avatar-img hidden" alt="avatar">
+        <span id="sidebarAvatarText">M</span>
+      </div>
+      <div class="brand-meta">
+        <b>MindAI</b>
+        <span id="userInfo">—</span>
+      </div>
+    </div>
+    <nav class="menu">
+      <span class="nav-sep">Рабочий стол</span>
+      <button class="nav active" data-view="library"><span class="nav-ico">🗺</span><span class="nav-lbl">Карты</span></button>
+      <button class="nav" data-view="editor"><span class="nav-ico">✏️</span><span class="nav-lbl">Редактор</span></button>
+      <span class="nav-sep">Инструменты</span>
+      <button class="nav" data-view="ai"><span class="nav-ico">✨</span><span class="nav-lbl">AI-центр</span></button>
+      <button class="nav" data-view="files"><span class="nav-ico">📄</span><span class="nav-lbl">Файлы</span></button>
+      <span class="nav-sep">Личное</span>
+      <button class="nav" data-view="profile"><span class="nav-ico">👤</span><span class="nav-lbl">Профиль</span></button>
+      <button class="nav" data-view="reminders"><span class="nav-ico">🔔</span><span class="nav-lbl">Напоминания <span id="reminderBadge" class="badge hidden"></span></span></button>
+      <span class="nav-sep">Система</span>
+      <button class="nav" data-view="settings"><span class="nav-ico">⚙️</span><span class="nav-lbl">Настройки</span></button>
+      <button class="nav help-nav" id="helpBtn" title="Открыть справку: F1 или Ctrl+H"><span class="nav-ico">❔</span><span class="nav-lbl">Справка <small>F1</small></span></button>
+      <button class="nav" id="adminBtn" data-view="admin" style="display:none"><span class="nav-ico">👑</span><span class="nav-lbl">Админ</span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="status-box"><small>AI</small><b id="aiMiniStatus">не проверен</b></div>
+      <button id="logoutBtn" class="ghost full" style="height:30px;font-size:12px">Выйти</button>
+    </div>
+  </aside>
+
+  <section class="content">
+    <header class="pagebar">
+      <div><h1 id="viewTitle">Карты</h1><p id="viewSub">Коллекция mind-карт</p></div>
+      <div class="page-actions">
+        <div class="theme-dots">
+          <div class="tdot tdot-dark on" data-theme="dark" title="Тёмная"></div>
+          <div class="tdot tdot-light" data-theme="light" title="Светлая"></div>
+          <div class="tdot tdot-rose" data-theme="rose" title="Розовая"></div>
+        </div>
+        <button id="newMapBtn" class="primary">+ Карта</button>
+      </div>
+    </header>
+
+    <!-- БИБЛИОТЕКА -->
+    <section id="library" class="view active">
+      <div class="library-grid">
+        <aside class="panel compact">
+          <h2>Организация</h2>
+          <label>Папка<input id="folderFilter" placeholder="например: Учёба"></label>
+          <label>Тег<input id="tagFilter" placeholder="например: диплом"></label>
+          <label>Поиск<input id="fullSearch" placeholder="по названию, узлам, заметкам"></label>
+          <div class="quick-filter-box">
+            <div class="quick-filter-title">Быстрые фильтры</div>
+            <div class="quick-filter-list" id="quickFilterList">
+              <button class="quick-filter active" data-qf="all">Все</button>
+              <button class="quick-filter" data-qf="fav">★ Избранные</button>
+              <button class="quick-filter" data-qf="recent">🕒 Недавние</button>
+              <button class="quick-filter" data-qf="big">🧠 Большие</button>
+              <button class="quick-filter" data-qf="notes">📝 С заметками</button>
+              <button class="quick-filter" data-qf="archive">🗄 Архив</button>
+            </div>
+          </div>
+          <label>Критерий
+            <select id="criteriaFilter">
+              <option value="all">Все карты</option>
+              <option value="favorites">Только избранные</option>
+              <option value="recent7">Изменённые за 7 дней</option>
+              <option value="recent30">Изменённые за 30 дней</option>
+              <option value="withNotes">Есть заметки</option>
+              <option value="withoutFolder">Без папки</option>
+              <option value="archived">Только архив</option>
+            </select>
+          </label>
+          <label>Размер карты
+            <select id="sizeFilter">
+              <option value="all">Любой размер</option>
+              <option value="small">До 50 узлов</option>
+              <option value="medium">50–149 узлов</option>
+              <option value="large">150–399 узлов</option>
+              <option value="huge">400+ узлов</option>
+            </select>
+          </label>
+          <label>Сортировка
+            <select id="sortMaps">
+              <option value="date">По дате</option>
+              <option value="alpha">По алфавиту</option>
+              <option value="nodes">По количеству узлов</option>
+            </select>
+          </label>
+          <label class="check" style="margin-top:10px">
+            <input id="showArchive" type="checkbox"><span>Показать архив</span>
+          </label>
+          <div class="filter-actions-row">
+            <button id="applyFiltersBtn" class="primary">Применить</button>
+            <button id="clearFiltersBtn" class="ghost">Сбросить</button>
+          </div>
+          <div id="filterSummary" class="filter-summary muted">Показаны все карты</div>
+          <hr class="divider">
+          <h2 style="margin-top:4px">Шаблоны</h2>
+          <div style="display:flex;flex-direction:column;gap:5px">
+            <button class="tpl-btn" data-tpl="swot">📊 SWOT-анализ</button>
+            <button class="tpl-btn" data-tpl="mindmap">🧠 Mind-карта</button>
+            <button class="tpl-btn" data-tpl="roadmap">🗺 Roadmap</button>
+            <button class="tpl-btn" data-tpl="pros_cons">⚖️ Плюсы/Минусы</button>
+            <button class="tpl-btn" data-tpl="study">📚 Учебная карта</button>
+          </div>
+        </aside>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Мои карты</h2>
+            <div class="stats-inline">
+              <span id="mapsCount">0 карт</span><span id="nodesCount">0 узлов</span>
+            </div>
+          </div>
+          <div id="mapList" class="cards"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- РЕДАКТОР -->
+    <section id="editor" class="view">
+      <div class="editor-section">
+        <div class="editor-top">
+          <input id="mapTitle" class="title-input" placeholder="Название карты">
+          <div class="toolbar-main">
+            <button id="saveMapBtn" class="primary">💾 Сохр.</button>
+            <button id="addNodeBtn">+ Узел</button>
+            <button id="shareEditorBtn" title="Позвать пользователя для совместной работы">👥 Доступ</button>
+            <button id="addStickerBtn" title="Добавить стикер">📝</button>
+            <button id="deleteSelectedBtn" class="danger">🗑</button>
+            <input id="nodeSearch" placeholder="🔍 Поиск">
+            <div class="zoom-strip">
+              <button id="zoomOutBtn">−</button>
+              <div id="zoomReadout" class="zoom-readout">100%</div>
+              <button id="zoomInBtn">+</button>
+              <button id="zoomFitBtn">⛶</button>
+            </div>
+            <button id="undoBtn" title="Ctrl+Z">↩</button>
+            <button id="redoBtn" title="Ctrl+Y">↪</button>
+            <span id="autosaveLabel" class="autosave-label"></span>
+          </div>
+          <div class="toolbar-extra">
+            <div class="more-wrap">
+              <button id="moreBtn" class="more-btn">Ещё ▾</button>
+              <div id="toolbarDd" class="toolbar-dd">
+                <button id="autoLayoutBtn">⬛ Выровнять</button>
+                <button id="connectBtn">🔗 Связь</button>
+                <button id="exportMapPngBtn">📷 PNG</button>
+                <button id="exportMapPdfBtn">📄 PDF</button>
+                <button id="exportMapMdBtn">📝 Markdown</button>
+                <button id="exportMapTxtBtn">📄 Текст</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="editor-layout">
+          <div class="canvas-panel">
+            <div class="canvas-help">
+              <span>✋ Колёсико/ПКМ/пустое место = двигать поле</span>
+              <span>🖱 ЛКМ по пустому месту = двигать поле</span>
+              <span>🔍 Ctrl + колесо = зум</span>
+              <span class="hint-dbl">2×клик = новый узел</span>
+              <span id="zoomLabel">100%</span>
+            </div>
+            <div id="canvasWrap" class="canvas-wrap">
+              <div id="world">
+                <svg id="edges"></svg>
+                <div id="canvas"></div>
+                <div id="collabLayer"></div>
+                <div id="stickerLayer"></div>
+                <div id="selectBox"></div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="inspector">
+            <h2>Инспектор</h2>
+            <div class="inspector-tabs">
+              <button class="mini active" data-ins="node">Узел</button>
+              <button class="mini" data-ins="map">Карта</button>
+              <button class="mini" data-ins="history">Версии</button>
+              <button class="mini" data-ins="ai">AI</button>
+            </div>
+            <div id="insNode" class="ins active">
+              <label>Название<input id="nodeLabel"></label>
+              <label>Заметка<textarea id="nodeNotes" style="min-height:65px"></textarea></label>
+              <label>Форма
+                <select id="shapeSelect">
+                  <option value="rounded">Скруглённый</option>
+                  <option value="ellipse">Эллипс</option>
+                  <option value="diamond">Ромб</option>
+                  <option value="hexagon">Шестиугольник</option>
+                </select>
+              </label>
+              <label>Цвет
+                <select id="colorSelect">
+                  <option value="#ffffff">Белый</option>
+                  <option value="#fce7f3">Розовый</option>
+                  <option value="#dbeafe">Голубой</option>
+                  <option value="#d1fae5">Зелёный</option>
+                  <option value="#fef9c3">Жёлтый</option>
+                  <option value="#ede9fe">Фиолетовый</option>
+                  <option value="#d4d4d4">Серый</option>
+                  <option value="#fed7aa">Оранжевый</option>
+                  <option value="#fecaca">Красный</option>
+                  <option value="#bfdbfe">Синий</option>
+                  <option value="#c7d2fe">Индиго</option>
+                  <option value="#ccfbf1">Бирюзовый</option>
+                  <option value="#111111">Чёрный</option>
+                </select>
+                <input id="colorPicker" type="color" value="#ffffff" title="Выбрать любой цвет" style="margin-top:8px;height:38px;padding:4px">
+              </label>
+              <label>Подпись связи<input id="edgeLabelInput" placeholder="текст на ребре"></label>
+              <button id="applyNodeBtn" class="primary full" style="margin-top:10px">Применить</button>
+            </div>
+            <div id="insMap" class="ins">
+              <label>Папка<input id="mapFolder"></label>
+              <label>Теги<input id="mapTags"></label>
+              <label class="check" style="margin-top:8px">
+                <input id="mapArchived" type="checkbox"><span>Архивировать</span>
+              </label>
+              <label>Описание<textarea id="mapDescription" style="min-height:65px"></textarea></label>
+            </div>
+            <div id="insHistory" class="ins">
+              <button id="saveVersionBtn" class="full">Сохранить версию</button>
+              <div id="versionsList" class="versions"></div>
+            </div>
+            <div id="insAi" class="ins">
+              <p style="font-size:12px;color:var(--muted);margin:0 0 6px;line-height:1.5">AI-действия с узлом или картой</p>
+              <div class="ins-ai-list">
+                <button id="aiExpandNodeBtn" class="full">Раскрыть узел</button>
+                <button id="aiRewriteNodeBtn" class="full">Переформулировать</button>
+                <button id="aiQuizBtn" class="full">Квиз по карте</button>
+                <button id="aiTranslateBtn" class="full">Перевести карту</button>
+                <button id="aiCheckBtn" class="full">Оценить структуру</button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI-ЦЕНТР -->
+    <section id="ai" class="view">
+      <div class="grid-2">
+        <div class="panel">
+          <h2>AI-центр</h2>
+          <textarea id="aiText" placeholder="Введите тему, URL-сайта или текст" style="min-height:130px"></textarea>
+          <div class="button-grid" style="margin-top:10px">
+            <button id="aiBtn" class="primary">🧠 Mind-карта</button>
+            <button id="ideasBtn">💡 Идеи</button>
+            <button id="summaryFromTextBtn">📋 Конспект</button>
+            <button id="mergeMapsBtn">🔗 Объединить</button>
+            <button id="debateBtn">⚖️ Дебаты</button>
+            <button id="urlMapBtn">🌐 Карта из URL</button>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button id="ttsBtn" style="height:34px;font-size:12px">🔊 Озвучить карту</button>
+            <button id="stopTtsBtn" style="height:34px;font-size:12px;display:none">⏹ Стоп</button>
+            <button id="clearAiInputBtn" style="height:34px;font-size:12px;color:var(--muted)">🗑 Очистить ввод</button>
+          </div>
+        </div>
+        <div class="panel ai-result-panel">
+          <div class="panel-head">
+            <h2>Ответ AI</h2>
+            <div class="row">
+              <button id="clearAiResultBtn" style="height:32px;font-size:12px" title="Очистить ответ">🗑 Очистить</button>
+              <button id="exportIdeasPngBtn">PNG</button>
+              <button id="exportIdeasPdfBtn">PDF</button>
+            </div>
+          </div>
+          <pre id="ideasBox" class="scroll-box">Здесь появится ответ нейросети.</pre>
+        </div>
+      </div>
+      <!-- История AI -->
+      <div class="panel ai-history-panel">
+        <div class="panel-head">
+          <h2>📜 История запросов</h2>
+          <button id="loadAiHistoryBtn" style="height:32px;font-size:12px">Загрузить</button>
+        </div>
+        <div id="aiHistoryList" class="ai-history-list"></div>
+      </div>
+    </section>
+
+    <!-- ФАЙЛЫ -->
+    <section id="files" class="view">
+      <div class="grid-2">
+        <div class="panel">
+          <h2>Файл → конспект / карта</h2>
+          <button id="importFileBtn" class="primary full">Выбрать файл</button>
+          <p id="importInfo" class="muted" style="font-size:12px;margin-top:8px"></p>
+          <textarea id="importText" placeholder="Текст файла или вставьте сюда"></textarea>
+          <div class="button-grid" style="margin-top:10px">
+            <button id="summaryBtn">Создать конспект</button>
+            <button id="fileMapBtn">Карта по файлу</button>
+          </div>
+        </div>
+        <div class="panel ai-result-panel">
+          <div class="panel-head">
+            <h2>Готовый конспект</h2>
+            <div class="row">
+              <button id="copySummaryBtn">Копировать</button>
+              <button id="exportSummaryPngBtn">PNG</button>
+              <button id="exportSummaryPdfBtn">PDF</button>
+            </div>
+          </div>
+          <pre id="summaryBox" class="scroll-box"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ПРОФИЛЬ -->
+    <section id="profile" class="view">
+      <div class="grid-2" style="align-items:start">
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="panel">
+            <h2>👤 Профиль</h2>
+            <div class="avatar-row">
+              <div class="avatar-circle" id="profileAvatar">
+                <img id="profileAvatarImg" class="avatar-image hidden" alt="avatar">
+                <span id="profileAvatarText">?</span>
+              </div>
+              <div>
+                <div id="profileName" style="font-weight:700;font-size:16px">—</div>
+                <div id="profileEmail" style="color:var(--muted);font-size:13px">—</div>
+                <div id="profileRole" class="role-badge">—</div>
+              </div>
+            </div>
+            <div class="avatar-actions">
+              <input id="avatarFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/jpg" class="hidden">
+              <button id="uploadAvatarBtn" class="secondary">🖼 Загрузить аватар</button>
+              <button id="removeAvatarBtn" class="ghost">🗑 Удалить</button>
+            </div>
+            <div class="muted" style="font-size:12px;margin-top:8px">Поддерживаются PNG, JPG и WebP. Аватар сохраняется в высоком качестве.</div>
+            <div class="stats-row" style="margin-top:14px">
+              <div class="stat-card"><span id="statMaps">0</span><small>карт</small></div>
+              <div class="stat-card"><span id="statAi">0</span><small>AI-запросов</small></div>
+              <div class="stat-card"><span id="statSince">—</span><small>в системе</small></div>
+            </div>
+            <hr class="divider">
+            <label>Имя<input id="editName" placeholder="Ваше имя"></label>
+            <label>Email<input id="editEmail" placeholder="email@example.com"></label>
+            <button id="saveProfileBtn" class="primary full" style="margin-top:12px">Сохранить профиль</button>
+          </div>
+          <div class="panel">
+            <h2>🔒 Смена пароля</h2>
+            <label>Текущий пароль<input id="oldPass" type="password" placeholder="Текущий пароль"></label>
+            <label>Новый пароль<input id="newPass" type="password" placeholder="Новый пароль (мин. 6 символов)"></label>
+            <label>Повтор<input id="newPass2" type="password" placeholder="Повторите новый пароль"></label>
+            <button id="changePassBtn" class="primary full" style="margin-top:12px">Изменить пароль</button>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="panel">
+            <h2>📦 Экспорт данных</h2>
+            <p style="color:var(--muted);font-size:13px;margin:0 0 12px">Скачайте все ваши карты одним архивом JSON.</p>
+            <button id="exportAllMapsBtn" class="primary full">⬇ Экспортировать все карты</button>
+            <div id="exportAllResult" class="muted" style="font-size:12px;margin-top:8px"></div>
+          </div>
+          <div class="panel">
+            <h2>🔔 Напоминания</h2>
+            <div style="display:flex;gap:8px;margin-bottom:10px">
+              <input id="reminderText" placeholder="Текст напоминания" style="flex:1">
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:10px">
+              <input id="reminderDate" type="datetime-local" style="flex:1">
+              <button id="addReminderBtn" class="primary" style="height:40px">+</button>
+            </div>
+            <div id="reminderList" class="reminder-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- НАПОМИНАНИЯ (отдельный вид в nav) -->
+    <section id="reminders" class="view">
+      <div class="panel" style="max-width:640px">
+        <h2>🔔 Напоминания</h2>
+        <div style="display:flex;gap:8px;margin-bottom:12px">
+          <input id="reminderText2" placeholder="Текст напоминания" style="flex:1">
+          <input id="reminderDate2" type="datetime-local" style="flex:1">
+          <button id="addReminderBtn2" class="primary">Добавить</button>
+        </div>
+        <div id="reminderList2" class="reminder-list"></div>
+      </div>
+    </section>
+
+    <!-- НАСТРОЙКИ -->
+    <section id="settings" class="view">
+      <div class="grid-2">
+        <div class="panel">
+          <h2>Пользователь</h2>
+          <label>Тема
+            <select id="themeSelect">
+              <option value="dark">Тёмная</option>
+              <option value="light">Светлая</option>
+              <option value="rose">Розовая 🌸</option>
+            </select>
+          </label>
+          <label>Размер интерфейса
+            <select id="densitySelect">
+              <option value="normal">Обычный</option>
+              <option value="compact">Компактный</option>
+            </select>
+          </label>
+          <label>Автосохранение
+            <select id="autosaveSelect">
+              <option value="30">Каждые 30 сек</option>
+              <option value="60">Каждую минуту</option>
+              <option value="0">Отключено</option>
+            </select>
+          </label>
+        </div>
+        <div class="panel">
+          <h2>Gemini API</h2>
+          <label>API ключ<input id="apiKey" placeholder="AIza..."></label>
+          <label>Модель
+            <select id="apiModel">
+              <option>gemini-2.5-flash-lite</option>
+              <option>gemini-2.5-flash</option>
+              <option>gemini-2.0-flash</option>
+            </select>
+          </label>
+          <div class="row" style="margin-top:12px">
+            <button id="saveApiBtn" class="primary">Сохранить</button>
+            <button id="testApiBtn">Проверить AI</button>
+            <button id="auditBtn" title="Проверить безопасность" style="height:40px;font-size:12px">🔒 Аудит</button>
+          </div>
+          <p id="apiStatus" class="muted" style="font-size:12px;margin-top:8px"></p>
+          <pre id="sqlInfo" class="muted" style="font-size:11px;white-space:pre-wrap;margin-top:4px;max-height:200px;overflow:auto"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- АДМИН -->
+    <section id="admin" class="view">
+      <!-- Вкладки -->
+      <div class="admin-tabs">
+        <button class="admin-tab active" data-atab="users">👥 Пользователи</button>
+        <button class="admin-tab" data-atab="stats">📊 Статистика</button>
+        <button class="admin-tab" data-atab="logs">📋 Логи</button>
+        <button class="admin-tab" data-atab="backup">💾 Резервная копия</button>
+      </div>
+
+      <!-- ПОЛЬЗОВАТЕЛИ -->
+      <div id="atab-users" class="atab active">
+        <div class="panel">
+          <div class="panel-head"><h2>Пользователи</h2><button id="refreshUsersBtn" style="height:32px;font-size:12px">↻ Обновить</button></div>
+          <div id="usersList" class="users-table"></div>
+        </div>
+        <!-- Квоты -->
+        <div class="panel" style="margin-top:16px">
+          <h2>⚡ Управление квотами</h2>
+          <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+            <label style="flex:1;min-width:120px">ID пользователя<input id="quotaUserId" type="number" placeholder="User ID"></label>
+            <label style="flex:1;min-width:120px">Лимит карт<input id="quotaMapLimit" type="number" value="50" min="1"></label>
+            <label style="flex:1;min-width:120px">Лимит узлов<input id="quotaNodeLimit" type="number" value="500" min="1"></label>
+            <button id="setQuotaBtn" class="primary" style="margin-bottom:0">Применить</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- СТАТИСТИКА -->
+      <div id="atab-stats" class="atab">
+        <div class="grid-2">
+          <div class="panel">
+            <h2>📊 Сводка</h2>
+            <div class="stats-row" id="adminStatsRow">
+              <div class="stat-card"><span id="adStatUsers">—</span><small>пользователей</small></div>
+              <div class="stat-card"><span id="adStatMaps">—</span><small>карт</small></div>
+              <div class="stat-card"><span id="adStatLogs">—</span><small>действий</small></div>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>📈 Активность за 14 дней</h2>
+            <canvas id="activityChart" height="120"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- ЛОГИ -->
+      <div id="atab-logs" class="atab">
+        <div class="panel">
+          <h2>📋 Логи действий</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:flex-end">
+            <label style="flex:1;min-width:100px">Пользователь ID<input id="logFilterUserId" type="number" placeholder="Все"></label>
+            <label style="flex:1;min-width:120px">С<input id="logDateFrom" type="date"></label>
+            <label style="flex:1;min-width:120px">По<input id="logDateTo" type="date"></label>
+            <button id="loadLogsBtn" class="primary">Показать</button>
+          </div>
+          <div id="logsList" class="logs-table"></div>
+        </div>
+      </div>
+
+      <!-- РЕЗЕРВНАЯ КОПИЯ -->
+      <div id="atab-backup" class="atab">
+        <div class="panel" style="max-width:520px">
+          <h2>💾 Резервная копия базы данных</h2>
+          <p style="color:var(--muted);font-size:13px;margin:0 0 16px;line-height:1.6">
+            Создаёт полную резервную копию базы данных (.bak) и сохраняет в папку <code>Backups</code> рядом с приложением.
+          </p>
+          <button id="backupBtn" class="primary full" style="height:48px;font-size:15px">🗄 Создать резервную копию</button>
+          <div id="backupResult" class="muted" style="font-size:12px;margin-top:10px;word-break:break-all"></div>
+        </div>
+      </div>
+    </section>
+
+  </section>
+</main>
+
+<nav class="mob-nav" id="mobNav">
+  <button class="mob-btn active" data-view="library"><span class="nav-ico">🗺</span>Карты</button>
+  <button class="mob-btn" data-view="editor"><span class="nav-ico">✏️</span>Редактор</button>
+  <button class="mob-btn" data-view="ai"><span class="nav-ico">✨</span>AI</button>
+  <button class="mob-btn" data-view="profile"><span class="nav-ico">👤</span>Профиль</button>
+  <button class="mob-btn" data-view="settings"><span class="nav-ico">⚙️</span>Настройки</button>
+</nav>
+
+<div id="toast"></div>
+
+<!-- Стикер-попап -->
+<div id="stickerPopup" class="sticker-popup hidden">
+  <textarea id="stickerText" placeholder="Текст стикера..." rows="3"></textarea>
+  <div class="sticker-colors">
+    <div class="sc active" data-color="#fef9c3" style="background:#fef9c3"></div>
+    <div class="sc" data-color="#d1fae5" style="background:#d1fae5"></div>
+    <div class="sc" data-color="#dbeafe" style="background:#dbeafe"></div>
+    <div class="sc" data-color="#fce7f3" style="background:#fce7f3"></div>
+    <div class="sc" data-color="#ede9fe" style="background:#ede9fe"></div>
+  </div>
+  <div style="display:flex;gap:6px;margin-top:8px">
+    <button id="confirmSticker" class="primary" style="flex:1">Добавить</button>
+    <button id="cancelSticker" style="flex:1">Отмена</button>
+  </div>
+</div>
+
+<script>
+// ── Particle system ──
+(function(){
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [], mouse = {x:-999, y:-999};
+  function resize(){ W=canvas.width=window.innerWidth; H=canvas.height=window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+  window.addEventListener('mousemove', e => { mouse.x=e.clientX; mouse.y=e.clientY; });
+  function getCol(){ return document.body.classList.contains('rose')?{r:224,g:23,b:90}:{r:124,g:92,b:252}; }
+  class Particle{
+    constructor(){ this.reset(true); }
+    reset(init){ this.x=Math.random()*W; this.y=init?Math.random()*H:H+10; this.r=Math.random()*2+.4; this.speed=Math.random()*.4+.15; this.vx=(Math.random()-.5)*.3; this.vy=-(Math.random()*.5+.2); this.alpha=Math.random()*.5+.1; this.life=0; this.maxLife=Math.random()*300+200; }
+    update(){ const dx=mouse.x-this.x,dy=mouse.y-this.y,d=Math.sqrt(dx*dx+dy*dy); if(d<100&&d>0){this.vx+=dx/d*.04;this.vy+=dy/d*.04;} this.vx*=.99;this.vy*=.99;this.x+=this.vx;this.y+=this.vy-this.speed;this.life++; if(this.y<-10||this.life>this.maxLife)this.reset(false); }
+    draw(c,col){ const p=this.life/this.maxLife,a=this.alpha*(p<.1?p*10:p>.8?(1-p)*5:1); c.beginPath();c.arc(this.x,this.y,this.r,0,Math.PI*2);c.fillStyle=`rgba(${col.r},${col.g},${col.b},${a})`;c.fill(); }
+  }
+  for(let i=0;i<80;i++) particles.push(new Particle());
+  function loop(){ ctx.clearRect(0,0,W,H); const col=getCol(); for(let i=0;i<particles.length;i++){for(let j=i+1;j<particles.length;j++){const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<110){ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);ctx.lineTo(particles[j].x,particles[j].y);ctx.strokeStyle=`rgba(${col.r},${col.g},${col.b},${.1*(1-d/110)})`;ctx.lineWidth=.6;ctx.stroke();}} particles[i].update();particles[i].draw(ctx,col);} requestAnimationFrame(loop); }
+  loop();
+  // Ripple
+  document.addEventListener('click',e=>{ const btn=e.target.closest('button'); if(!btn||btn.disabled)return; const rect=btn.getBoundingClientRect(),size=Math.max(rect.width,rect.height),r=document.createElement('span'); r.className='ripple'; r.style.cssText=`width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`; btn.appendChild(r); r.addEventListener('animationend',()=>r.remove()); });
+})();
+</script>
+<script src="app.js"></script>
+</body>
+</html>
